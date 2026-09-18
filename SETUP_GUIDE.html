@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RestroBuilder - Complete Local Development Setup Guide</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-light: #eef2ff;
+      --accent: #0284c7;
+      --accent-light: #e0f2fe;
+      --success: #059669;
+      --success-light: #ecfdf5;
+      --warning: #d97706;
+      --warning-light: #fffbeb;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-sub: #64748b;
+      --bg-light: #f8fafc;
+      --border: #e2e8f0;
+      --card-bg: #ffffff;
+      --code-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background-color: #ffffff;
+      line-height: 1.55;
+      font-size: 13.5px;
+      -webkit-font-smoothing: antialiased;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    @page {
+      size: A4;
+      margin: 14mm 13mm 14mm 13mm;
+    }
+
+    .page {
+      position: relative;
+    }
+
+    .page-break {
+      page-break-before: always;
+      padding-top: 6px;
+    }
+
+    .avoid-break {
+      page-break-inside: avoid;
+    }
+
+    /* Header & Hero */
+    .hero-banner {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4338ca 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      position: relative;
+      box-shadow: 0 10px 25px -5px rgba(49, 46, 129, 0.2);
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .badge-white {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .badge-accent {
+      background: #38bdf8;
+      color: #0c4a6e;
+    }
+
+    .hero-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .hero-subtitle {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      max-width: 680px;
+      line-height: 1.5;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .meta-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .meta-value {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    /* Architecture Block */
+    .arch-card {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .arch-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .arch-box.primary {
+      border-color: #c7d2fe;
+      background: #f5f3ff;
+    }
+
+    .arch-box.secondary {
+      border-color: #bae6fd;
+      background: #f0f9ff;
+    }
+
+    .arch-box.database {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+
+    .arch-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .arch-desc {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .arch-port {
+      display: inline-block;
+      margin-top: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .arch-arrow {
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    /* Section Headings */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-number {
+      background: var(--primary);
+      color: #ffffff;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    /* Prereq Cards */
+    .prereq-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .prereq-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prereq-card strong {
+      font-size: 12.5px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .prereq-card span {
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+
+    /* Step Item */
+    .step-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .step-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .step-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      background: #e0e7ff;
+      color: var(--primary-dark);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .step-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .step-folder {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    /* Terminal & Code Block */
+    .terminal {
+      background: var(--code-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 8px 0;
+      border: 1px solid #334155;
+    }
+
+    .terminal-header {
+      background: #1e293b;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .terminal-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .dot-red { background: #ef4444; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-green { background: #10b981; }
+
+    .terminal-title {
+      color: #94a3b8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      margin-left: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .terminal-body {
+      padding: 10px 14px;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .terminal-body .cmd-prompt {
+      color: #38bdf8;
+      user-select: none;
+    }
+
+    .terminal-body .comment {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .terminal-body .success-out {
+      color: #4ade80;
+    }
+
+    .terminal-body .param {
+      color: #fbbf24;
+    }
+
+    /* Tables */
+    .custom-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+
+    .custom-table th {
+      background: #f1f5f9;
+      color: var(--text-main);
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+
+    .custom-table td {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      vertical-align: top;
+    }
+
+    .custom-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .custom-table code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Callout Box */
+    .callout {
+      display: flex;
+      gap: 10px;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+
+    .callout-info {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      color: #312e81;
+    }
+
+    .callout-warning {
+      background: var(--warning-light);
+      border-left: 4px solid var(--warning);
+      color: #78350f;
+    }
+
+    .callout-success {
+      background: var(--success-light);
+      border-left: 4px solid var(--success);
+      color: #064e3b;
+    }
+
+    .callout-icon {
+      font-size: 15px;
+      flex-shrink: 0;
+      line-height: 1.4;
+    }
+
+    /* Troubleshooting Cards */
+    .trouble-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .trouble-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--danger);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .trouble-card.warn {
+      border-left-color: var(--warning);
+    }
+
+    .trouble-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .trouble-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .trouble-fix {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      color: #1e293b;
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .checklist {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .check-box {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--primary);
+      border-radius: 3px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1: COVER & ARCHITECTURE & PREREQUISITES -->
+  <div class="page">
+    <div class="hero-banner">
+      <div class="badge-row">
+        <span class="badge badge-white">Final Year Project (FYP)</span>
+        <span class="badge badge-accent">Developer Onboarding</span>
+        <span class="badge badge-white">Ready-To-Run Guide</span>
+      </div>
+      <h1 class="hero-title">RestroBuilder — Local Setup Guide</h1>
+      <p class="hero-subtitle">
+        A step-by-step technical manual to clone, configure, migrate, and run both the Frontend and Backend on your laptop with zero guesswork.
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Client Framework</span>
+          <span class="meta-value">Next.js 16 + React 19 + Tailwind</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Server Runtime</span>
+          <span class="meta-value">Express 5 + TypeScript</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Database & ORM</span>
+          <span class="meta-value">PostgreSQL + Prisma ORM</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Repository</span>
+          <span class="meta-value">DevRajput01/restrobuilder</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Architecture Overview -->
+    <div class="arch-card avoid-break">
+      <div style="font-size: 13px; font-weight: 800; margin-bottom: 8px; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+        <span>⚡ System Architecture & Component Communication</span>
+      </div>
+      <div class="arch-grid">
+        <div class="arch-box primary">
+          <div class="arch-title">Frontend Client</div>
+          <div class="arch-desc">Next.js App Router, Tailwind, Framer Motion</div>
+          <div class="arch-port">http://localhost:3000</div>
+        </div>
+
+        <div class="arch-arrow">⟷</div>
+
+        <div class="arch-box secondary">
+          <div class="arch-title">Backend API</div>
+          <div class="arch-desc">Express, TypeScript, Auth Middleware, Zod</div>
+          <div class="arch-port">http://localhost:8000</div>
+        </div>
+
+        <div class="arch-arrow">⟷</div>
+
+        <div class="arch-box database">
+          <div class="arch-title">PostgreSQL DB</div>
+          <div class="arch-desc">Neon Cloud DB or Local PostgreSQL via Prisma</div>
+          <div class="arch-port">Port 5432 / Neon Pooler</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prerequisites -->
+    <div class="section-header">
+      <div class="section-number">1</div>
+      <div class="section-title">Prerequisites & Laptop Requirements</div>
+    </div>
+
+    <div class="prereq-grid avoid-break">
+      <div class="prereq-card">
+        <strong>📦 Node.js & npm</strong>
+        <span>Node.js <strong>v18.x, v20.x, or v22.x LTS</strong> (npm v9+) installed on your laptop. Run <code>node -v</code> to verify.</span>
+      </div>
+      <div class="prereq-card">
+        <strong>🐙 Git</strong>
+        <span>Git CLI installed to clone the repository from GitHub. Run <code>git --version</code> to verify.</span>
+      </div>
+      <div class="prereq-card">
+        <strong>🐘 PostgreSQL Database</strong>
+        <span>A PostgreSQL instance. Recommended: Free <strong>Neon.tech</strong> (cloud, no local setup) or local Postgres.</span>
+      </div>
+    </div>
+
+    <!-- Step 1: Clone -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Phase 1</span>
+          <span class="step-title">Clone the Project Repository</span>
+        </div>
+        <span class="step-folder">Terminal / Command Prompt</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+        Open your terminal (PowerShell, Command Prompt, or Bash), navigate to the folder where you want to keep the project, and run:
+      </p>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">Bash / PowerShell</span>
+        </div>
+        <div class="terminal-body"><span class="comment"># 1. Clone the repository</span>
+<span class="cmd-prompt">$</span> git clone https://github.com/DevRajput01/restrobuilder.git
+
+<span class="comment"># 2. Navigate into the project folder</span>
+<span class="cmd-prompt">$</span> cd restrobuilder
+
+<span class="comment"># 3. Inspect directory structure</span>
+<span class="cmd-prompt">$</span> ls   <span class="comment"># You should see 'client' and 'server' directories</span></div>
+      </div>
+    </div>
+
+    <!-- Step 2: Database Setup -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Phase 2</span>
+          <span class="step-title">Database Setup (PostgreSQL)</span>
+        </div>
+        <span class="step-folder">Cloud or Local</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+        RestroBuilder uses <strong>Prisma ORM</strong> with <strong>PostgreSQL</strong>. You have two options:
+      </p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px;">
+          <div style="font-weight: 700; font-size: 12px; color: var(--primary); margin-bottom: 4px;">Option A: Neon.tech Cloud (Fastest - Recommended)</div>
+          <p style="font-size: 11px; color: var(--text-sub); line-height: 1.4;">
+            1. Go to <a href="https://neon.tech" style="color: var(--primary); font-weight: 600;">neon.tech</a> and create a free account.<br>
+            2. Create a new project named <code>restrobuilder</code>.<br>
+            3. Copy the <strong>Connection String</strong> (looks like <code>postgresql://neondb_owner:password@ep-...neon.tech/neondb?sslmode=require</code>).
+          </p>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px;">
+          <div style="font-weight: 700; font-size: 12px; color: var(--accent); margin-bottom: 4px;">Option B: Local PostgreSQL (pgAdmin / Docker)</div>
+          <p style="font-size: 11px; color: var(--text-sub); line-height: 1.4;">
+            1. Install PostgreSQL locally on your laptop.<br>
+            2. Open pgAdmin or psql, run: <code>CREATE DATABASE restrodb;</code><br>
+            3. Your connection string will be: <code>postgresql://postgres:your_password@localhost:5432/restrodb?schema=public</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: BACKEND SETUP & CONFIGURATION -->
+  <div class="page page-break">
+    <div class="section-header">
+      <div class="section-number">2</div>
+      <div class="section-title">Backend Server Setup (Express & Prisma)</div>
+    </div>
+
+    <!-- Backend Step-by-Step -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 2.1</span>
+          <span class="step-title">Install Server Dependencies</span>
+        </div>
+        <span class="step-folder">./server</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+        Open a terminal dedicated to the backend server and install packages:
+      </p>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">Terminal 1 - Backend</span>
+        </div>
+        <div class="terminal-body"><span class="cmd-prompt">$</span> cd server
+<span class="cmd-prompt">$</span> npm install</div>
+      </div>
+    </div>
+
+    <!-- Environment Variables -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 2.2</span>
+          <span class="step-title">Create and Configure server/.env File</span>
+        </div>
+        <span class="step-folder">server/.env</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
+        Inside the <code>server/</code> folder, create a new file named <strong><code>.env</code></strong> (you can copy <code>.env.example</code>). Fill in your variables:
+      </p>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">server/.env</span>
+        </div>
+        <div class="terminal-body"><span class="comment"># 1. PostgreSQL Database URL (Replace with your actual Neon or Local Postgres URL)</span>
+<span class="param">DATABASE_URL</span>="postgresql://neondb_owner:YOUR_PASSWORD@ep-sample.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+
+<span class="comment"># 2. Server Port (Default is 8000)</span>
+<span class="param">PORT</span>=8000
+
+<span class="comment"># 3. JWT Secret Key (Any random 32+ character string for token signing)</span>
+<span class="param">JWT_SECRET</span>="super-secret-restrobuilder-jwt-token-key-change-this"
+
+<span class="comment"># 4. Secret Code for Administrator Signup (/api/admin/signup)</span>
+<span class="param">ADMIN_SECRET_CODE</span>="909090"</div>
+      </div>
+
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Variable Name</th>
+            <th style="width: 20%;">Default / Example</th>
+            <th>Purpose & Critical Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>DATABASE_URL</code></td>
+            <td>PostgreSQL URI</td>
+            <td>Full connection string with user, password, host, and database name. Essential for Prisma.</td>
+          </tr>
+          <tr>
+            <td><code>PORT</code></td>
+            <td><code>8000</code></td>
+            <td>The port where the Express backend listens. Frontend proxies requests to this port.</td>
+          </tr>
+          <tr>
+            <td><code>JWT_SECRET</code></td>
+            <td>Random secure string</td>
+            <td>Used to sign and verify authentication JSON Web Tokens for user and admin logins.</td>
+          </tr>
+          <tr>
+            <td><code>ADMIN_SECRET_CODE</code></td>
+            <td><code>909090</code></td>
+            <td>Secret passphrase required to sign up as an Administrator with elevated dashboard access.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Prisma Migration & Generate -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 2.3</span>
+          <span class="step-title">Run Prisma Generate & Database Migration</span>
+        </div>
+        <span class="step-folder">./server</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+        Push your database schema to PostgreSQL and generate the TypeScript Prisma Client:
+      </p>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">Terminal 1 - Backend</span>
+        </div>
+        <div class="terminal-body"><span class="comment"># Generate Prisma client bindings</span>
+<span class="cmd-prompt">$</span> npx prisma generate
+
+<span class="comment"># Apply existing migrations or synchronize database schema</span>
+<span class="cmd-prompt">$</span> npx prisma migrate deploy
+<span class="comment"># (Alternatively, if starting with a fresh empty database, you can run: npx prisma db push)</span></div>
+      </div>
+    </div>
+
+    <!-- Start Backend -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 2.4</span>
+          <span class="step-title">Start the Backend Development Server</span>
+        </div>
+        <span class="step-folder">./server</span>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">Terminal 1 - Backend</span>
+        </div>
+        <div class="terminal-body"><span class="cmd-prompt">$</span> npm run dev
+
+<span class="comment"># Expected Terminal Output:</span>
+<span class="success-out">[nodemon] starting `ts-node src/index.ts`
+✅ Server running on http://localhost:8000</span></div>
+      </div>
+
+      <div class="callout callout-success">
+        <div class="callout-icon">💡</div>
+        <div><strong>Keep this terminal running!</strong> Do not close Terminal 1. The backend server must remain active for API calls from the frontend.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: FRONTEND SETUP & USAGE WORKFLOW -->
+  <div class="page page-break">
+    <div class="section-header">
+      <div class="section-number">3</div>
+      <div class="section-title">Frontend Client Setup (Next.js 16)</div>
+    </div>
+
+    <!-- Frontend Step-by-Step -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 3.1</span>
+          <span class="step-title">Open a New Terminal & Install Client Dependencies</span>
+        </div>
+        <span class="step-folder">./client</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+        Open a <strong>second terminal window</strong> (Terminal 2), navigate to the <code>client</code> directory, and install packages:
+      </p>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">Terminal 2 - Frontend</span>
+        </div>
+        <div class="terminal-body"><span class="comment"># 1. Navigate to the client folder</span>
+<span class="cmd-prompt">$</span> cd client
+
+<span class="comment"># 2. Install dependencies</span>
+<span class="cmd-prompt">$</span> npm install</div>
+      </div>
+    </div>
+
+    <!-- Frontend Environment -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 3.2</span>
+          <span class="step-title">Configure Client Environment (Optional / Recommended)</span>
+        </div>
+        <span class="step-folder">client/.env.local</span>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+        By default, the client points to <code>http://localhost:8000</code>. You can create a <code>.env.local</code> file to explicitly configure it:
+      </p>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">client/.env.local</span>
+        </div>
+        <div class="terminal-body"><span class="param">NEXT_PUBLIC_API_URL</span>=http://localhost:8000</div>
+      </div>
+    </div>
+
+    <!-- Start Frontend -->
+    <div class="step-box avoid-break">
+      <div class="step-box-header">
+        <div class="step-title-group">
+          <span class="step-badge">Step 3.3</span>
+          <span class="step-title">Start the Next.js Frontend Server</span>
+        </div>
+        <span class="step-folder">./client</span>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="terminal-dot dot-red"></div>
+          <div class="terminal-dot dot-yellow"></div>
+          <div class="terminal-dot dot-green"></div>
+          <span class="terminal-title">Terminal 2 - Frontend</span>
+        </div>
+        <div class="terminal-body"><span class="cmd-prompt">$</span> npm run dev
+
+<span class="comment"># Expected Output:</span>
+<span class="success-out">▲ Next.js 16.1.6
+- Local:        http://localhost:3000
+- Environments: .env.local
+✓ Starting...
+✓ Ready in 1500ms</span></div>
+      </div>
+    </div>
+
+    <!-- Step 4: Verification and Navigation -->
+    <div class="section-header">
+      <div class="section-number">4</div>
+      <div class="section-title">Application Verification & First Run Tour</div>
+    </div>
+
+    <table class="custom-table avoid-break">
+      <thead>
+        <tr>
+          <th style="width: 25%;">Feature / Route</th>
+          <th style="width: 30%;">URL</th>
+          <th>What to Test & Verification Step</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Landing Page</strong></td>
+          <td><code>http://localhost:3000</code></td>
+          <td>Verify the home marketing page renders with navigation buttons and hero banner.</td>
+        </tr>
+        <tr>
+          <td><strong>User Registration</strong></td>
+          <td><code>http://localhost:3000/signup</code></td>
+          <td>Create a regular restaurant owner account (Name, Email, Password).</td>
+        </tr>
+        <tr>
+          <td><strong>Owner Dashboard</strong></td>
+          <td><code>http://localhost:3000/dashboard</code></td>
+          <td>Create your restaurant, customize theme colors, add menu items, prices, and categories.</td>
+        </tr>
+        <tr>
+          <td><strong>Public Restaurant View</strong></td>
+          <td><code>http://localhost:3000/view/[slug]</code></td>
+          <td>Open the generated restaurant storefront URL to verify customer-facing menu and ordering.</td>
+        </tr>
+        <tr>
+          <td><strong>Admin Sign Up</strong></td>
+          <td><code>/api/admin/signup</code></td>
+          <td>Sign up using your secret <code>ADMIN_SECRET_CODE</code> (default: <code>909090</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Admin Dashboard</strong></td>
+          <td><code>http://localhost:3000/admin</code></td>
+          <td>Access global restaurant management, user accounts, and platform analytics.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info avoid-break">
+      <div class="callout-icon">ℹ️</div>
+      <div><strong>Two Separate Terminals:</strong> Always ensure you have two separate terminal windows open at the same time: one running the backend (port 8000) and one running the frontend (port 3000).</div>
+    </div>
+  </div>
+
+  <!-- PAGE 4: TROUBLESHOOTING & COMMON PITFALLS -->
+  <div class="page page-break">
+    <div class="section-header">
+      <div class="section-number">5</div>
+      <div class="section-title">Troubleshooting & Common Issues</div>
+    </div>
+
+    <div class="trouble-grid">
+      <!-- Issue 1: Port conflict -->
+      <div class="trouble-card avoid-break">
+        <div class="trouble-title">
+          <span>❌ Error: <code>EADDRINUSE: address already in use :::8000</code> or <code>:::3000</code></span>
+        </div>
+        <div class="trouble-desc">
+          Another process or an old background Node server is already using port 8000 or 3000.
+        </div>
+        <div class="trouble-fix">
+          <strong>Solution (Windows PowerShell):</strong><br>
+          <code>netstat -ano | findstr :8000</code> &nbsp;→ Note the PID (last column)<br>
+          <code>taskkill /PID &lt;PID&gt; /F</code><br>
+          <em>On Mac/Linux:</em> <code>lsof -ti:8000 | xargs kill -9</code>
+        </div>
+      </div>
+
+      <!-- Issue 2: Prisma Connection Error -->
+      <div class="trouble-card avoid-break">
+        <div class="trouble-title">
+          <span>❌ Error: <code>Can't reach database server at ...</code> / <code>P1001</code></span>
+        </div>
+        <div class="trouble-desc">
+          Prisma is unable to connect to the PostgreSQL instance specified in <code>server/.env</code>.
+        </div>
+        <div class="trouble-fix">
+          <strong>Solution:</strong><br>
+          1. Verify your internet connection if using Neon.tech.<br>
+          2. Check that <code>?sslmode=require</code> is appended at the end of the Neon connection string.<br>
+          3. If running locally, make sure your PostgreSQL service is running (open Services on Windows and verify <code>postgresql-x64</code> is Running).
+        </div>
+      </div>
+
+      <!-- Issue 3: CORS Issue -->
+      <div class="trouble-card warn avoid-break">
+        <div class="trouble-title">
+          <span>⚠️ Warning: <code>CORS error: Access to fetch has been blocked</code></span>
+        </div>
+        <div class="trouble-desc">
+          The browser is blocking API requests because origin or credentials do not match.
+        </div>
+        <div class="trouble-fix">
+          <strong>Solution:</strong> The backend is configured for <code>http://localhost:3000</code> with credentials. Ensure your frontend is running on <strong>port 3000</strong> (not 3001 or 3002). If port 3000 was busy, kill the occupying process and restart Next.js.
+        </div>
+      </div>
+
+      <!-- Issue 4: Admin Code Invalid -->
+      <div class="trouble-card warn avoid-break">
+        <div class="trouble-title">
+          <span>⚠️ Admin Signup says: <code>"Invalid admin verification code"</code></span>
+        </div>
+        <div class="trouble-desc">
+          The code provided in the signup payload does not match the <code>ADMIN_SECRET_CODE</code> variable.
+        </div>
+        <div class="trouble-fix">
+          <strong>Solution:</strong> Open <code>server/.env</code> and check what value is assigned to <code>ADMIN_SECRET_CODE</code> (default: <code>909090</code>). Restart the backend server so the latest <code>.env</code> values are loaded.
+        </div>
+      </div>
+
+      <!-- Issue 5: Node Peer Dependency Warnings -->
+      <div class="trouble-card avoid-break">
+        <div class="trouble-title">
+          <span>❌ Error: <code>npm ERESOLVE unable to resolve dependency tree</code></span>
+        </div>
+        <div class="trouble-desc">
+          React 19 / Next.js 16 peer dependencies collision during <code>npm install</code>.
+        </div>
+        <div class="trouble-fix">
+          <strong>Solution:</strong> Run install with legacy peer flag: <code>npm install --legacy-peer-deps</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Checklist -->
+    <div class="section-header" style="margin-top: 18px;">
+      <div class="section-number">6</div>
+      <div class="section-title">Developer Readiness Checklist</div>
+    </div>
+
+    <div class="checklist avoid-break">
+      <div class="checklist-item">
+        <div class="check-box"></div>
+        <div><strong>Node.js:</strong> v18+ verified with <code>node -v</code></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box"></div>
+        <div><strong>PostgreSQL:</strong> Connection string active in <code>server/.env</code></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box"></div>
+        <div><strong>Prisma:</strong> Client generated with <code>npx prisma generate</code></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box"></div>
+        <div><strong>Backend:</strong> Running on <code>http://localhost:8000</code></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box"></div>
+        <div><strong>Frontend:</strong> Running on <code>http://localhost:3000</code></div>
+      </div>
+      <div class="checklist-item">
+        <div class="check-box"></div>
+        <div><strong>Auth Flow:</strong> Verified signup and login in browser</div>
+      </div>
+    </div>
+
+    <div class="doc-footer">
+      <div>RestroBuilder FYP — Developer Setup Guide</div>
+      <div>Maintained by Dev Rajput & Team &bull; 2026</div>
+    </div>
+  </div>
+
+</body>
+</html>
