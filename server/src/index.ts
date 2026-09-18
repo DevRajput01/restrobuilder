@@ -349,7 +349,115 @@ app.patch('/api/my-bookings/:id', authenticate, async (req: any, res: Response):
   }
 });
 
+// --- ONLINE ORDER ROUTES ---
 
+// POST /api/orders - public, customer places an order
+app.post('/api/orders', async (req: Request, res: Response): Promise<any> => {
+  try {
+    const {
+      restaurantId,
+      customerName,
+      customerPhone,
+      customerAddress,
+      notes,
+      items,
+      totalAmount,
+      paymentMethod = 'CASH_ON_DELIVERY'
+    } = req.body;
+
+    if (!restaurantId || !customerName || !customerPhone || !customerAddress || !items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: "Please fill all required delivery details and add items to your order" });
+    }
+
+    const restaurant = await prisma.restaurant.findUnique({ where: { id: restaurantId } });
+    if (!restaurant) {
+      return res.status(404).json({ error: "Restaurant not found" });
+    }
+
+    const order = await (prisma as any).order.create({
+      data: {
+        restaurantId,
+        customerName,
+        customerPhone,
+        customerAddress,
+        notes: notes || null,
+        items,
+        totalAmount: parseFloat(totalAmount) || 0,
+        paymentMethod: paymentMethod || 'CASH_ON_DELIVERY',
+        status: 'PENDING'
+      }
+    });
+
+    return res.status(201).json({ success: true, order });
+  } catch (error) {
+    console.error("Create order error:", error);
+    return res.status(500).json({ error: "Failed to place order. Please try again." });
+  }
+});
+
+// GET /api/my-orders - restaurant owner views all incoming orders
+app.get('/api/my-orders', authenticate, async (req: any, res: Response): Promise<any> => {
+  try {
+    const restaurants = await prisma.restaurant.findMany({
+      where: { userId: req.userId },
+      select: { id: true }
+    });
+
+    const restaurantIds = restaurants.map((r: { id: string }) => r.id);
+
+    if (restaurantIds.length === 0) {
+      return res.json({ orders: [] });
+    }
+
+    const orders = await (prisma as any).order.findMany({
+      where: { restaurantId: { in: restaurantIds } },
+      include: {
+        restaurant: { select: { id: true, name: true, slug: true } }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    return res.json({ orders });
+  } catch (error) {
+    console.error("Fetch orders error:", error);
+    return res.status(500).json({ error: "Failed to fetch orders" });
+  }
+});
+
+// PATCH /api/my-orders/:id - restaurant owner updates order status
+app.patch('/api/my-orders/:id', authenticate, async (req: any, res: Response): Promise<any> => {
+  try {
+    const { status } = req.body;
+    const { id } = req.params;
+
+    if (!status) {
+      return res.status(400).json({ error: "Status is required" });
+    }
+
+    const order = await (prisma as any).order.findUnique({
+      where: { id },
+      include: { restaurant: { select: { userId: true } } }
+    });
+
+    if (!order) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    if (order.restaurant.userId !== req.userId) {
+      return res.status(403).json({ error: "Unauthorized" });
+    }
+
+    const updated = await (prisma as any).order.update({
+      where: { id },
+      data: { status }
+    });
+
+    return res.json({ order: updated });
+  } catch (error) {
+    console.error("Update order error:", error);
+    return res.status(500).json({ error: "Failed to update order" });
+  }
+});
 
 // add this line alongside your other routes
 app.use('/api/admin', adminRoutes);

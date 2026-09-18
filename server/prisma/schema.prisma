@@ -99,6 +99,7 @@ model Restaurant {
   menuItems         MenuItem[]
   faqs              FAQ[]
   tableBookings     TableBooking[] 
+  orders            Order[]
 
   // Contact info stored directly in JSON
   contactInfo       Json?             // {phone, email, address, hours, social}
@@ -132,6 +133,30 @@ model TableBooking {
 
   @@index([restaurantId])
   @@map("table_bookings")
+}
+
+// 9️⃣ Online Orders
+model Order {
+  id              String        @id @default(uuid())
+  restaurantId    String
+  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  customerName    String
+  customerPhone   String
+  customerAddress String
+  notes           String?
+
+  items           Json          // Array of { id, name, price, quantity, total }
+  totalAmount     Decimal       @db.Decimal(10,2)
+  paymentMethod   String        @default("CASH_ON_DELIVERY")
+  status          String        @default("PENDING") // PENDING, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([restaurantId])
+  @@index([createdAt])
+  @@map("orders")
 }
 
 // 3️⃣ Pages Model - Multiple Pages

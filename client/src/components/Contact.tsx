@@ -11,9 +11,9 @@ export default function ContactPage() {
 
   return (
     <>
-     <div id="contact" className="bg-white min-h-screen">
+     <div id="contact" className="bg-white">
       {/* Header Section */}
-      <section className="pt-30 pb-10 px-6 text-center bg-slate-50">
+      <section className="pt-20 pb-12 px-6 text-center bg-slate-50 border-t border-slate-100">
         <div className="max-w-3xl mx-auto">
           <h4 className="text-orange-600 font-bold uppercase tracking-widest text-xs mb-3">
             Contact Us

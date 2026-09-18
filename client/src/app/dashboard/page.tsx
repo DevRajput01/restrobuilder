@@ -25,6 +25,7 @@ interface Restaurant {
 export default function UserDashboard() {
   // 2. Apply the interface to the state
   const [pendingBookings, setPendingBookings] = useState(0);
+  const [pendingOrders, setPendingOrders] = useState(0);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState({ name: "", role: "" });
@@ -60,6 +61,15 @@ try {
   });
   const pending = bookingRes.data.bookings.filter((b: any) => b.status === "PENDING").length;
   setPendingBookings(pending);
+} catch {}
+
+// fetch pending orders count
+try {
+  const orderRes = await axios.get("/api/my-orders", {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const pendingOrd = (orderRes.data.orders || []).filter((o: any) => o.status === "PENDING").length;
+  setPendingOrders(pendingOrd);
 } catch {}
       } catch (err) {
         router.push("/login");
@@ -142,14 +152,17 @@ try {
 </button>
 
           <button
-            // onClick={() => {
-            //   const first = restaurants[0];
-            //   if (first) router.push(`/dashboard/edit/${first.id}`);
-            //   else alert("Create a restaurant first!");
-            // }}
-            className="w-full flex items-center gap-3 p-3 rounded-xl text-slate-500 hover:bg-slate-50 transition"
+            onClick={() => router.push("/dashboard/orders")}
+            className="w-full flex items-center gap-3 p-3 rounded-xl text-slate-500 hover:bg-slate-50 transition relative"
           >
-            <ShoppingBag size={20} /> <span className="hidden md:block">Online Order</span>
+            <ShoppingBag size={20} /> <span className="hidden md:block">Online Orders</span>
+
+            {/* ✅ pending orders badge */}
+            {pendingOrders > 0 && (
+              <span className="absolute top-2 left-5 md:static md:ml-auto bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full animate-pulse">
+                {pendingOrders}
+              </span>
+            )}
           </button>
           <button className="w-full flex items-center gap-3 p-3 rounded-xl text-slate-500 hover:bg-slate-50 transition">
             <TicketSlashIcon size={20} /> <span className="hidden md:block">Testimonials</span>

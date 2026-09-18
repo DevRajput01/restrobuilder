@@ -34,11 +34,10 @@ export default function Footer() {
         <div>
           <h3 className="font-bold text-slate-900 mb-6">Product</h3>
           <ul className="text-slate-500 space-y-4 text-sm">
-            <li><Link href="#"   className="hover:text-orange-600 transition-colors">Home</Link></li>
-            <li><Link href="#"  className="hover:text-orange-600 transition-colors">Templates</Link></li>
-            <li><Link href="#"  className="hover:text-orange-600 transition-colors">Pricing</Link></li>
-            <li><Link href="#"  className="hover:text-orange-600 transition-colors">Features</Link></li>
-            
+            <li><Link href="#hero" className="hover:text-orange-600 transition-colors">Home</Link></li>
+            <li><Link href="#templates" className="hover:text-orange-600 transition-colors">Templates</Link></li>
+            <li><Link href="#pricing" className="hover:text-orange-600 transition-colors">Pricing</Link></li>
+            <li><Link href="#features" className="hover:text-orange-600 transition-colors">Features</Link></li>
           </ul>
         </div>
 
@@ -46,10 +45,10 @@ export default function Footer() {
         <div>
           <h3 className="font-bold text-slate-900 mb-6">Company</h3>
           <ul className="text-slate-500 space-y-4 text-sm">
-            <li><Link href="#" className="hover:text-orange-600 transition-colors">About</Link></li>
-            <li><Link href="#" className="hover:text-orange-600 transition-colors">Blog</Link></li>
-            <li><Link href="#" className="hover:text-orange-600 transition-colors">Careers</Link></li>
-            <li><Link href="#" className="hover:text-orange-600 transition-colors">Contact</Link></li>
+            <li><Link href="#hero" className="hover:text-orange-600 transition-colors">About</Link></li>
+            <li><Link href="#pricing" className="hover:text-orange-600 transition-colors">Plans</Link></li>
+            <li><Link href="#faq" className="hover:text-orange-600 transition-colors">FAQ</Link></li>
+            <li><Link href="#contact" className="hover:text-orange-600 transition-colors">Contact</Link></li>
           </ul>
         </div>
 

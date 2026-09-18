@@ -6,6 +6,7 @@ import axios from "@/lib/axios";
 import {
   MapPin, Menu, Phone, Star, Utensils, X, ChevronLeft, ChevronRight,
   Mail, Clock, ChevronDown, Instagram, Facebook, ArrowDown,
+  ShoppingBag, CheckCircle2, Trash2, Plus, Minus
 } from "lucide-react";
 import { MessageCircle } from "lucide-react";
 
@@ -973,6 +974,104 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
     return () => clearInterval(reviewTimerRef.current);
   }, [restaurant]);
 
+  const [currentHourIndex, setCurrentHourIndex] = useState(0);
+
+  // Cart & Online Ordering State
+  const [cart, setCart] = useState<{ id: string; name: string; price: number; image?: string; quantity: number }[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState<any>(null);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderForm, setOrderForm] = useState({
+    name: "",
+    phone: "",
+    address: "",
+    notes: "",
+  });
+
+  const addToCart = (item: any) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.id === item.id);
+      if (existing) {
+        return prev.map((c) => (c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
+      }
+      return [...prev, { id: item.id, name: item.name, price: Number(item.price), image: item.image, quantity: 1 }];
+    });
+    setOrderSuccess(null);
+    setIsCartOpen(true);
+  };
+
+  const removeFromCart = (id: string) => {
+    setCart((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const updateQuantity = (id: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((c) => {
+          if (c.id === id) {
+            const newQty = c.quantity + delta;
+            return newQty > 0 ? { ...c, quantity: newQty } : null;
+          }
+          return c;
+        })
+        .filter(Boolean) as any
+    );
+  };
+
+  const totalItemsInCart = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orderForm.name || !orderForm.phone || !orderForm.address) {
+      alert("Please enter your name, phone number, and delivery address.");
+      return;
+    }
+    if (cart.length === 0) {
+      alert("Your order is empty. Please select dishes to order.");
+      return;
+    }
+    setOrderSubmitting(true);
+    try {
+      const res = await axios.post("/api/orders", {
+        restaurantId: restaurant.id,
+        customerName: orderForm.name,
+        customerPhone: orderForm.phone,
+        customerAddress: orderForm.address,
+        notes: orderForm.notes,
+        items: cart.map((c) => ({
+          id: c.id,
+          name: c.name,
+          price: c.price,
+          quantity: c.quantity,
+          total: c.price * c.quantity,
+        })),
+        totalAmount: cartTotal,
+        paymentMethod: "CASH_ON_DELIVERY",
+      });
+
+      if (res.data.success) {
+        setOrderSuccess(res.data.order);
+        setCart([]);
+      }
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Failed to place order. Please try again.");
+    } finally {
+      setOrderSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    const updateHourlyDish = () => {
+      // Computes current hour since epoch to rotate dish automatically every 1 hour
+      const hour = Math.floor(Date.now() / (1000 * 60 * 60));
+      setCurrentHourIndex(hour);
+    };
+    updateHourlyDish();
+    const interval = setInterval(updateHourlyDish, 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   const goToReview = (index: number) => {
     setActiveReview(index);
     clearInterval(reviewTimerRef.current);
@@ -1004,6 +1103,12 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
   const theme = restaurant.theme || { primary: "#ea580c" };
   const content = restaurant.content || {};
   const menuItems = restaurant.menuItems || [];
+  
+  // Pool of dishes for the hourly recommendation (prefer dishes with images)
+  const dishesWithImages = menuItems.filter((item: any) => item.image && item.isAvailable !== false);
+  const recommendationPool = dishesWithImages.length > 0 ? dishesWithImages : menuItems;
+  const recommendedDish = recommendationPool.length > 0 ? recommendationPool[currentHourIndex % recommendationPool.length] : null;
+
   const categories = [
     "all",
     ...(Array.from(
@@ -1078,6 +1183,29 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
                 {link.name}
               </a>
             ))}
+
+            {/* Cart / Order Button in Navbar */}
+            <button
+              onClick={() => { setIsCartOpen(true); setOrderSuccess(null); }}
+              className={`relative px-3.5 py-2 rounded-xl border transition-all flex items-center gap-2 ${
+                scrolled
+                  ? "bg-zinc-100 border-zinc-200 text-zinc-900 hover:bg-zinc-200"
+                  : "bg-white/10 border-white/25 text-white hover:bg-white/20"
+              }`}
+              title="View Your Order"
+            >
+              <ShoppingBag size={16} style={{ color: scrolled ? theme.primary : "white" }} />
+              <span className="text-[11px] font-bold uppercase tracking-wider">Order</span>
+              {totalItemsInCart > 0 && (
+                <span
+                  className="px-1.5 py-0.2 min-w-4 h-4 rounded-full text-[10px] font-black flex items-center justify-center text-white shadow-md animate-pulse"
+                  style={{ backgroundColor: theme.primary }}
+                >
+                  {totalItemsInCart}
+                </span>
+              )}
+            </button>
+
             <a
               href="#reservations"
               className="px-5 py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-widest text-white transition-all hover:opacity-90 hover:scale-105"
@@ -1087,13 +1215,35 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
             </a>
           </div>
 
-          <button className="md:hidden p-1.5" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-            {isMenuOpen ? (
-              <X size={20} className={scrolled ? "text-zinc-900" : "text-white"} />
-            ) : (
-              <Menu size={20} className={scrolled ? "text-zinc-900" : "text-white"} />
-            )}
-          </button>
+          <div className="md:hidden flex items-center gap-2">
+            {/* Mobile Cart Button */}
+            <button
+              onClick={() => { setIsCartOpen(true); setOrderSuccess(null); }}
+              className={`relative p-2 rounded-xl border transition-all flex items-center ${
+                scrolled
+                  ? "bg-zinc-100 border-zinc-200 text-zinc-900"
+                  : "bg-white/10 border-white/25 text-white"
+              }`}
+            >
+              <ShoppingBag size={18} style={{ color: scrolled ? theme.primary : "white" }} />
+              {totalItemsInCart > 0 && (
+                <span
+                  className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-black flex items-center justify-center text-white shadow-md"
+                  style={{ backgroundColor: theme.primary }}
+                >
+                  {totalItemsInCart}
+                </span>
+              )}
+            </button>
+
+            <button className="p-1.5" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+              {isMenuOpen ? (
+                <X size={20} className={scrolled ? "text-zinc-900" : "text-white"} />
+              ) : (
+                <Menu size={20} className={scrolled ? "text-zinc-900" : "text-white"} />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Mobile drawer */}
@@ -1126,108 +1276,144 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
       </nav>
 
       {/* ── HERO ───────────────────────────────────────────────── */}
-      <header id="home" className="relative h-screen min-h-[660px] overflow-hidden bg-zinc-950">
+      <header id="home" className="relative min-h-screen flex items-center overflow-hidden bg-zinc-950 pt-24 pb-16">
         {restaurant.coverImage ? (
           <img
             src={restaurant.coverImage}
-            className="absolute inset-0 w-full h-full object-cover scale-105 animate-[pulse_12s_ease-in-out_infinite]"
+            className="absolute inset-0 w-full h-full object-cover scale-105"
             alt="hero"
           />
         ) : (
           <div className="absolute inset-0 bg-zinc-900" />
         )}
 
-        <div className="absolute inset-0 bg-black/25" />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 70% 42%, rgba(255,255,255,0.08), transparent 28%), linear-gradient(90deg, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.58) 42%, rgba(0,0,0,0.16) 100%)",
-          }}
-        />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/70 to-transparent" />
+        {/* Sophisticated dark cinematic overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/75 to-black/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/60" />
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black to-transparent" />
 
+        {/* Ambient color bloom */}
         <div
-          className="absolute -left-24 top-32 h-72 w-72 rounded-full blur-3xl opacity-30 animate-pulse"
+          className="absolute -left-20 top-1/3 h-96 w-96 rounded-full blur-3xl opacity-25"
           style={{ backgroundColor: theme.primary }}
         />
-        <div className="absolute right-16 bottom-20 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
 
-        <div className="relative z-10 h-full max-w-7xl mx-auto px-6 flex items-center">
-          <div className="w-full grid lg:grid-cols-[1.05fr_0.95fr] gap-10 items-center">
-            <div className="relative max-w-2xl">
-              <div
-                className="absolute -inset-px rounded-[2rem] opacity-45"
-                style={{
-                  background: `linear-gradient(135deg, ${theme.primary}70, rgba(255,255,255,0.18), transparent)`,
-                }}
-              />
-              <div className="ml-auto max-w-2xl rounded-[2rem] border border-white/5 bg-white/[0.01] backdrop-blur-lg shadow-2xl shadow-black/25 p-7 md:p-10 overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-transparent pointer-events-none" />
-                <div className="relative">
-                  {restaurant.tagline && (
-                    <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/15 px-4 py-2 mb-6">
-                      <span
-                        className="h-1.5 w-1.5 rounded-full animate-pulse"
-                        style={{ backgroundColor: theme.primary }}
-                      />
-                      <p className="text-white/80 text-[11px] uppercase tracking-[0.22em] font-semibold">
-                        {restaurant.tagline}
-                      </p>
-                    </div>
-                  )}
-                  <h1 className="text-5xl md:text-7xl font-serif text-white leading-[0.95] tracking-tight drop-shadow-2xl">
-                    {content.heroTitle || restaurant.name}
-                  </h1>
-                  <p className="mt-6 max-w-lg text-white/60 text-sm md:text-base leading-relaxed">
-                    Discover a warm Food experience crafted around memorable flavors, elegant
-                    ambience, and moments worth sharing.
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-8 py-12">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+            
+            {/* Left Column: Hero Content */}
+            <div className="lg:col-span-7 flex flex-col items-start text-left">
+              {restaurant.tagline && (
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md px-4 py-1.5 mb-6 shadow-md">
+                  <span
+                    className="h-2 w-2 rounded-full animate-pulse"
+                    style={{ backgroundColor: theme.primary }}
+                  />
+                  <p className="text-white text-xs uppercase tracking-[0.2em] font-bold">
+                    {restaurant.tagline}
                   </p>
-                  <div className="mt-9 flex flex-wrap items-center gap-3">
-                    <a
-                      href="#menu"
-                      className="group px-8 py-3.5 rounded-xl text-sm font-black uppercase tracking-wide text-white transition-all hover:-translate-y-0.5 hover:shadow-xl"
-                      style={{
-                        backgroundColor: theme.primary,
-                        boxShadow: `0 18px 40px ${theme.primary}35`,
-                      }}
-                    >
-                      View Menu
-                      <span className="inline-block ml-2 transition-transform group-hover:translate-x-1">
-                        →
-                      </span>
-                    </a>
-                    <a
-                      href="#reservations"
-                      className="px-8 py-3.5 rounded-xl text-sm font-black uppercase tracking-wide text-white border border-white/20 bg-white/10 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:bg-white/20"
-                    >
-                      Reserve a Table
-                    </a>
-                  </div>
-                  <div className="mt-8 grid grid-cols-3 gap-3 max-w-md">
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
-                      <p className="text-white text-lg font-black">{menuItems.length || "Fresh"}</p>
-                      <p className="text-white/45 text-[10px] uppercase tracking-widest">Dishes</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
-                      <p className="text-white text-lg font-black">
-                        {testimonials.length || "5"}★
-                      </p>
-                      <p className="text-white/45 text-[10px] uppercase tracking-widest">Reviews</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
-                      <p className="text-white text-lg font-black">Book</p>
-                      <p className="text-white/45 text-[10px] uppercase tracking-widest">Online</p>
-                    </div>
-                  </div>
+                </div>
+              )}
+
+              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif font-extrabold text-white tracking-tight leading-[1.08] drop-shadow-md">
+                {content.heroTitle || restaurant.name}
+              </h1>
+
+              <p className="mt-6 text-base sm:text-lg text-white/80 max-w-xl leading-relaxed font-light">
+                Discover artisan culinary dishes crafted with flame-grilled meats, fresh organic produce, and time-honored recipes.
+              </p>
+
+              {/* Action Buttons */}
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <a
+                  href="#menu"
+                  className="group px-8 py-4 rounded-full text-sm font-bold uppercase tracking-wider text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl flex items-center gap-2 shadow-lg"
+                  style={{
+                    backgroundColor: theme.primary,
+                    boxShadow: `0 12px 30px ${theme.primary}50`,
+                  }}
+                >
+                  <span>Explore Menu</span>
+                  <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
+                </a>
+                <a
+                  href="#reservations"
+                  className="px-8 py-4 rounded-full text-sm font-bold uppercase tracking-wider text-white border border-white/30 bg-white/10 backdrop-blur-md transition-all duration-300 hover:bg-white/20 hover:scale-105 shadow-md"
+                >
+                  Book a Table
+                </a>
+              </div>
+
+              {/* Quick Info Badges */}
+              <div className="mt-10 flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-medium">
+                <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-2 rounded-full border border-white/15 text-white shadow-sm">
+                  <span className="text-amber-400 text-sm">★</span>
+                  <span className="font-bold">4.9 / 5.0</span>
+                  <span className="text-white/60">({testimonials.length > 0 ? `${testimonials.length * 50}+` : "200+"} Reviews)</span>
+                </div>
+                <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-2 rounded-full border border-white/15 text-white shadow-sm">
+                  <Utensils size={14} style={{ color: theme.primary }} />
+                  <span>{menuItems.length} Handcrafted Dishes</span>
                 </div>
               </div>
             </div>
+
+            {/* Right Column: Featured Dish Showcase Card (Changes every 1 hour) */}
+            {recommendedDish && (
+              <div className="lg:col-span-5 hidden lg:flex justify-end">
+                <div className="relative w-full max-w-sm rounded-3xl border border-white/20 bg-black/40 backdrop-blur-xl p-5 text-white shadow-2xl shadow-black/60 hover:-translate-y-1.5 transition-all duration-300 group">
+                  <div 
+                    className="absolute -top-3 left-6 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white shadow-lg flex items-center gap-1.5"
+                    style={{ backgroundColor: theme.primary }}
+                  >
+                    <span>🔥</span> Chef's Pick · Hourly Special
+                  </div>
+                  
+                  <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-4 mt-2">
+                    <img
+                      key={recommendedDish.id || recommendedDish.name}
+                      src={recommendedDish.image || "/images/food/hero-dish.jpg"}
+                      alt={recommendedDish.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-md text-white font-bold text-sm px-3 py-1 rounded-full border border-white/15 shadow-md">
+                      ${parseFloat(recommendedDish.price).toFixed(2)}
+                    </div>
+                  </div>
+
+                  <h3 className="font-serif font-bold text-lg text-white mb-1.5 line-clamp-1 group-hover:text-orange-400 transition-colors">
+                    {recommendedDish.name}
+                  </h3>
+
+                  <p className="text-xs text-white/70 line-clamp-2 leading-relaxed mb-4">
+                    {recommendedDish.description}
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => addToCart(recommendedDish)}
+                      className="flex-1 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center text-white transition-all hover:opacity-95 flex items-center justify-center gap-1.5 shadow-md active:scale-95"
+                      style={{ backgroundColor: theme.primary }}
+                    >
+                      <ShoppingBag size={13} />
+                      <span>Order Dish</span>
+                    </button>
+                    <a
+                      href="#menu"
+                      className="px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center block transition-all hover:bg-white/10 text-white/80 border border-white/20"
+                    >
+                      Menu
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
           </div>
         </div>
 
-        <div className="absolute bottom-7 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/35">
-          <span className="text-[10px] uppercase tracking-[0.24em]">Scroll</span>
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-white/40">
+          <span className="text-[9px] uppercase tracking-[0.25em] font-semibold">Scroll</span>
           <ArrowDown size={14} className="animate-bounce" />
         </div>
       </header>
@@ -1384,10 +1570,12 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
                           ${Number(item.price).toFixed(2)}
                         </span>
                         <button
-                          className="text-xs font-bold px-4 py-1.5 rounded-lg transition-all hover:opacity-90 text-white"
+                          onClick={() => addToCart(item)}
+                          className="text-xs font-bold px-4 py-2 rounded-xl transition-all duration-200 hover:opacity-90 hover:scale-105 active:scale-95 text-white flex items-center gap-1.5 shadow-sm"
                           style={{ backgroundColor: theme.primary }}
                         >
-                          Order
+                          <ShoppingBag size={13} />
+                          <span>Order</span>
                         </button>
                       </div>
                     </div>
@@ -1797,6 +1985,256 @@ const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
         testimonials={testimonials}
         faqs={faqs}
       />
+
+      {/* ── ONLINE ORDER / CART DRAWER ─────────────────────────── */}
+      {isCartOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
+            onClick={() => setIsCartOpen(false)}
+          />
+
+          <div className="absolute inset-y-0 right-0 max-w-full flex pl-8">
+            <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
+              
+              {/* Drawer Header */}
+              <div className="px-6 py-5 border-b border-zinc-100 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-xs" style={{ backgroundColor: theme.primary }}>
+                    <ShoppingBag size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-zinc-900 text-base">Your Online Order</h3>
+                    <p className="text-zinc-400 text-xs">{restaurant.name}</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setIsCartOpen(false)}
+                  className="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Drawer Content */}
+              <div className="flex-1 overflow-y-auto px-6 py-5">
+                {orderSuccess ? (
+                  /* Order Confirmation State */
+                  <div className="text-center py-6">
+                    <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 animate-bounce">
+                      <CheckCircle2 size={36} />
+                    </div>
+                    <span className="inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+                      Order Placed Successfully
+                    </span>
+                    <h4 className="font-serif text-2xl font-black text-zinc-900 mt-1">Thank You!</h4>
+                    <p className="text-zinc-500 text-xs mt-1">
+                      Order ID: #{orderSuccess.id?.slice(0, 8).toUpperCase()}
+                    </p>
+
+                    <div className="mt-6 p-4 rounded-2xl bg-zinc-50 border border-zinc-100 text-left text-xs space-y-2.5">
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Recipient:</span>
+                        <span className="font-bold text-zinc-900">{orderSuccess.customerName}</span>
+                      </div>
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Contact Number:</span>
+                        <span className="font-bold text-zinc-900">{orderSuccess.customerPhone}</span>
+                      </div>
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Delivery Address:</span>
+                        <span className="font-bold text-zinc-900 text-right max-w-[200px] truncate">{orderSuccess.customerAddress}</span>
+                      </div>
+                      <div className="flex justify-between text-zinc-600 pt-2 border-t border-zinc-200">
+                        <span>Payment Method:</span>
+                        <span className="font-bold text-emerald-600">💵 Pay on Delivery</span>
+                      </div>
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Total to Pay:</span>
+                        <span className="font-black text-sm text-zinc-900">${parseFloat(orderSuccess.totalAmount).toFixed(2)}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 p-3.5 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-900 text-xs text-left flex items-start gap-2.5">
+                      <Clock size={16} className="text-orange-600 shrink-0 mt-0.5" />
+                      <p>Estimated Delivery: <strong>30-45 mins</strong>. The restaurant has received your order in their live dashboard.</p>
+                    </div>
+
+                    <button
+                      onClick={() => { setOrderSuccess(null); setIsCartOpen(false); }}
+                      className="mt-6 w-full py-3.5 rounded-xl text-white font-bold text-xs uppercase tracking-wider transition hover:opacity-90 shadow-md"
+                      style={{ backgroundColor: theme.primary }}
+                    >
+                      Done & Close
+                    </button>
+                  </div>
+                ) : cart.length === 0 ? (
+                  /* Empty Cart State */
+                  <div className="text-center py-16">
+                    <div className="w-16 h-16 rounded-full bg-zinc-100 text-zinc-400 flex items-center justify-center mx-auto mb-4">
+                      <ShoppingBag size={28} />
+                    </div>
+                    <h4 className="font-bold text-zinc-800 text-base">Your order is empty</h4>
+                    <p className="text-zinc-400 text-xs mt-1 max-w-xs mx-auto">
+                      Explore our menu and click "Order" on any dish to add it to your delivery basket.
+                    </p>
+                    <a
+                      href="#menu"
+                      onClick={() => setIsCartOpen(false)}
+                      className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-white text-xs font-bold uppercase tracking-wider transition hover:opacity-90 shadow-sm"
+                      style={{ backgroundColor: theme.primary }}
+                    >
+                      Browse Menu
+                    </a>
+                  </div>
+                ) : (
+                  /* Active Cart & Checkout Form */
+                  <form onSubmit={handlePlaceOrder} className="space-y-6">
+                    {/* Item list */}
+                    <div>
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">
+                        Selected Dishes ({totalItemsInCart})
+                      </h5>
+                      <div className="space-y-3">
+                        {cart.map((item) => (
+                          <div key={item.id} className="p-3 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center gap-3">
+                            {item.image && (
+                              <img src={item.image} alt={item.name} className="w-12 h-12 rounded-xl object-cover shrink-0" />
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <h6 className="text-xs font-bold text-zinc-900 truncate">{item.name}</h6>
+                              <span className="text-xs font-semibold text-zinc-500">${item.price.toFixed(2)}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 bg-white border border-zinc-200 rounded-lg p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(item.id, -1)}
+                                className="w-6 h-6 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition"
+                              >
+                                <Minus size={12} />
+                              </button>
+                              <span className="text-xs font-bold w-5 text-center">{item.quantity}</span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(item.id, 1)}
+                                className="w-6 h-6 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(item.id)}
+                              className="text-zinc-300 hover:text-red-500 p-1 transition"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Delivery Details Form */}
+                    <div className="pt-4 border-t border-zinc-100 space-y-3">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                        Delivery Details
+                      </h5>
+                      <div>
+                        <label className="text-[11px] font-bold text-zinc-700 block mb-1">Your Full Name *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. John Doe"
+                          value={orderForm.name}
+                          onChange={(e) => setOrderForm({ ...orderForm, name: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-orange-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-zinc-700 block mb-1">Phone Number *</label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="e.g. +1 (415) 555-0199"
+                          value={orderForm.phone}
+                          onChange={(e) => setOrderForm({ ...orderForm, phone: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-orange-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-zinc-700 block mb-1">Delivery Address *</label>
+                        <textarea
+                          rows={2}
+                          required
+                          placeholder="Street address, apartment, suite, city..."
+                          value={orderForm.address}
+                          onChange={(e) => setOrderForm({ ...orderForm, address: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-orange-500 resize-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-zinc-700 block mb-1">Order Notes (Optional)</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Extra napkins, gate code #1234"
+                          value={orderForm.notes}
+                          onChange={(e) => setOrderForm({ ...orderForm, notes: e.target.value })}
+                          className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-orange-500"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Payment Method */}
+                    <div className="pt-3 border-t border-zinc-100">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                        Payment Method
+                      </h5>
+                      <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-200 flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-lg">💵</span>
+                          <div>
+                            <p className="text-xs font-bold text-zinc-900">Pay on Delivery</p>
+                            <p className="text-[10px] text-zinc-500">Pay with cash or card upon delivery</p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                          Selected
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Totals & Submit */}
+                    <div className="pt-3 border-t border-zinc-100 space-y-2">
+                      <div className="flex justify-between text-xs text-zinc-500">
+                        <span>Subtotal</span>
+                        <span>${cartTotal.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs text-zinc-500">
+                        <span>Delivery</span>
+                        <span className="text-emerald-600 font-bold">FREE</span>
+                      </div>
+                      <div className="flex justify-between text-base font-black text-zinc-900 pt-2 border-t border-zinc-200">
+                        <span>Total to Pay</span>
+                        <span>${cartTotal.toFixed(2)}</span>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={orderSubmitting}
+                        className="mt-3 w-full py-3.5 rounded-xl text-white font-bold text-xs uppercase tracking-wider transition-all duration-200 hover:opacity-90 hover:shadow-lg disabled:opacity-50 flex items-center justify-center gap-2 shadow-md active:scale-95"
+                        style={{ backgroundColor: theme.primary }}
+                      >
+                        {orderSubmitting ? "Placing Order..." : `Confirm Order · $${cartTotal.toFixed(2)}`}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

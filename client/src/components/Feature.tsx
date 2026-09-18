@@ -26,7 +26,7 @@ const featureData = [
 
 export default function Features() {
   return (
-    <section id="features" className="py-4 bg-white">
+    <section id="features" className="py-24 bg-white border-t border-slate-100">
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
           <h2 className="text-orange-600 font-bold tracking-widest text-sm uppercase mb-3">Features</h2>
